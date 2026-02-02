@@ -1,0 +1,1449 @@
+openapi: 3.0.0
+info:
+  title: Auction Up™ API
+  description: An online marketplace for bidding on and selling items.
+  version: 1.0.0
+servers:
+  - url: /api
+tags:
+  - name: Authentication & Users
+    description: User registration, login, and profile management.
+  - name: Categories
+    description: Managing auction categories.
+  - name: Auctions
+    description: Creating, viewing, and managing auction listings.
+  - name: Bidding
+    description: Placing and tracking bids on auctions.
+  - name: Watchlist
+    description: Managing a user's saved auctions.
+  - name: Payments & Orders
+    description: Handling payments and order history.
+  - name: Notifications
+    description: User notifications.
+paths:
+  /auth/register:
+    post:
+      summary: Registers a new user.
+      tags:
+        - Authentication & Users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: The user's full name.
+                email:
+                  type: string
+                  format: email
+                  description: A unique email address for the user.
+                password:
+                  type: string
+                  description: The user's password. Must be at least 8 characters.
+              required:
+                - name
+                - email
+                - password
+      responses:
+        '201':
+          description: User registered successfully. A new user resource has been created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 123
+                      name:
+                        type: string
+                        example: "Jane Doe"
+                      email:
+                        type: string
+                        example: "jane@example.com"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Conflict. A user with this email already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                example:
+                  success: false
+                  message: "Email address already in use."
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /auth/login:
+    post:
+      summary: Logs in a user and provides an authentication token.
+      tags:
+        - Authentication & Users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+              required:
+                - email
+                - password
+      responses:
+        '200':
+          description: Login successful.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  token:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 123
+                      name:
+                        type: string
+                        example: "John Doe"
+                      email:
+                        type: string
+                        example: "john@example.com"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /auth/logout:
+    post:
+      summary: Logs out the current user.
+      tags:
+        - Authentication & Users
+      responses:
+        '200':
+          description: User logged out successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "User logged out."
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /users:
+    get:
+      summary: Retrieves a list of all users (for admin use only).
+      tags:
+        - Authentication & Users
+      responses:
+        '200':
+          description: A list of users.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      example: 123
+                    name:
+                      type: string
+                      example: "John Doe"
+                    role:
+                      type: string
+                      example: "user"
+                    email:
+                      type: string
+                      example: "john@example.com"
+                    rating:
+                      type: number
+                      format: float
+                      example: 4.5
+                    created_at:
+                      type: string
+                      format: date-time
+                    last_updated_at:
+                        type: string
+                        format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /users/{id}:
+    get:
+      summary: Retrieves a single user's profile.
+      tags:
+        - Authentication & Users
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A single user profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    example: 123
+                  name:
+                    type: string
+                    example: "John Doe"
+                  role:
+                    type: string
+                    example: "user"
+                  email:
+                    type: string
+                    example: "john@example.com"
+                  rating:
+                    type: number
+                    format: float
+                    example: 4.5
+                  created_at:
+                    type: string
+                    format: date-time
+                  last_updated_at:
+                      type: string
+                      format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Updates a user's profile.
+      tags:
+        - Authentication & Users
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: User profile updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  user:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: Deletes a user.
+      tags:
+        - Authentication & Users
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: User deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /users/{id}/rate:
+    post:
+      summary: Leaves a rating or review for a user.
+      tags:
+        - Authentication & Users
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  description: The rating from 1 to 5.
+                comment:
+                  type: string
+                  description: An optional comment for the rating.
+                  example: "Great seller!"
+              required:
+                - rating
+      responses:
+        '200':
+          description: Rating/review left successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  review:
+                    type: object
+                    properties:
+                      rating:
+                        type: integer
+                        example: 5
+                      comment:
+                        type: string
+                        example: "Great seller!"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /users/{id}/ratings:
+    get:
+      summary: Retrieves all ratings for a user.
+      tags:
+        - Authentication & Users
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A list of ratings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rating:
+                      type: integer
+                      example: 5
+                    comment:
+                      type: string
+                      example: "Great seller! Reliable products."
+                    fromUser:
+                      type: integer
+                      example: 456
+                    createdAt:
+                      type: string
+                      format: date-time
+                    lastUpdatedAt:
+                      type: string
+                      format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /categories:
+    get:
+      summary: Retrieves all categories.
+      tags:
+        - Categories
+      responses:
+        '200':
+          description: A list of categories.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      example: 1
+                    name:
+                      type: string
+                      example: "Furniture"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Creates a new category (admin only).
+      tags:
+        - Categories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: The name of the new category.
+              required:
+                - name
+      responses:
+        '201':
+          description: Category created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  category:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 2
+                      name:
+                        type: string
+                        example: "Books"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /categories/{id}:
+    put:
+      summary: Updates a category's name (admin only).
+      tags:
+        - Categories
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+              required:
+                - name
+      responses:
+        '200':
+          description: Category updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  category:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      name:
+                        type: string
+                        example: "Gadgets"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: Deletes a category (admin only).
+      tags:
+        - Categories
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Category deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /auctions:
+    get:
+      summary: Retrieves all active auctions.
+      tags:
+        - Auctions
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A list of active auctions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    title:
+                      type: string
+                      example: "Alarm Clock"
+                    startingBid:
+                      type: number
+                      format: decimal
+                    currentBid:
+                      type: number
+                      format: decimal
+                    dataPosted:
+                      type: string
+                      format: date-time
+                    endTime:
+                      type: string
+                      format: date-time
+                    seller:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          example: 456
+                        name:
+                          type: string
+                          example: "John Doe"
+                        rating:
+                          type: number
+                          format: float
+                          example: 4.8
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Creates a new auction listing.
+      tags:
+        - Auctions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: The title of the auction item.
+                description:
+                  type: string
+                  description: A detailed description of the item.
+                category:
+                  type: string
+                  description: The category of the auction.
+                startingBid:
+                  type: number
+                  format: decimal
+                  description: The minimum bid to start the auction.
+                reservePrice:
+                  type: number
+                  format: decimal
+                  description: The hidden minimum price for the item to be sold.
+                datePosted:
+                  type: string
+                  format: date-time
+                  description: The date and time the auction is posted.
+                endTime:
+                  type: string
+                  format: date-time
+                  description: The date and time the auction ends.
+                images:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - title
+                - description
+                - category
+                - startingBid
+                - endTime
+      responses:
+        '201':
+          description: Auction created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  auction:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /auctions/{id}:
+    get:
+      summary: Retrieves detailed information for a single auction.
+      tags:
+        - Auctions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Detailed auction information.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  title:
+                    type: string
+                  description:
+                    type: string
+                  images:
+                    type: array
+                    items:
+                      type: string
+                  bids:
+                    type: array
+                    items:
+                      type: object
+                  seller:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Updates an auction's details (seller or admin).
+      tags:
+        - Auctions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                endTime:
+                  type: string
+                  format: date-time
+                images:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Auction updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  auction:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: Deletes an auction (seller or admin).
+      tags:
+        - Auctions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Auction deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /auctions/category/{category}:
+    get:
+      summary: Retrieves auctions filtered by a specific category.
+      tags:
+        - Auctions
+      parameters:
+        - name: category
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A list of auctions in a category.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    title:
+                      type: string
+                    currentBid:
+                      type: number
+                      format: decimal
+                    endTime:
+                      type: string
+                      format: date-time
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /auctions/search:
+    get:
+      summary: Searches for auctions by a keyword.
+      tags:
+        - Auctions
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A list of auctions matching the search.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    title:
+                      type: string
+                    description:
+                      type: string
+                    currentBid:
+                      type: number
+                      format: decimal
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /auctions/{id}/bids:
+    get:
+      summary: Retrieves all bids for a specific auction.
+      tags:
+        - Bidding
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A list of bids.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    userId:
+                      type: integer
+                    amount:
+                      type: number
+                      format: decimal
+                    createdAt:
+                      type: string
+                      format: date-time
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      summary: Places a new bid on an auction.
+      tags:
+        - Bidding
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                  format: decimal
+                  description: The new bid amount.
+              required:
+                - amount
+      responses:
+        '200':
+          description: Bid placed successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  bid:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      userId:
+                        type: integer
+                      amount:
+                        type: number
+                        format: decimal
+        '400':
+          description: Bad Request. The bid amount is not valid (e.g., lower than the current bid).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                example:
+                  success: false
+                  message: "Your bid must be higher than the current highest bid."
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Conflict. The auction has already ended.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                example:
+                  success: false
+                  message: "This auction has already ended."
+  /bids/user/{id}:
+    get:
+      summary: Retrieves all bids made by a specific user.
+      tags:
+        - Bidding
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A list of bids made by the user.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    auctionId:
+                      type: integer
+                    amount:
+                      type: number
+                      format: decimal
+                    createdAt:
+                      type: string
+                      format: date-time
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /auctions/{id}/highest-bid:
+    get:
+      summary: Retrieves the current highest bid for an auction.
+      tags:
+        - Bidding
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Highest bid information.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  highestBid:
+                    type: number
+                    format: decimal
+                  userId:
+                    type: integer
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /watchlist:
+    get:
+      summary: Retrieves the current user's watchlist.
+      tags:
+        - Watchlist
+      responses:
+        '200':
+          description: A list of watchlist items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    title:
+                      type: string
+                    currentBid:
+                      type: number
+                      format: decimal
+                    endTime:
+                      type: string
+                      format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Adds an auction to the user's watchlist.
+      tags:
+        - Watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                auctionId:
+                  type: integer
+                  description: The ID of the auction to add to the watchlist.
+              required:
+                - auctionId
+      responses:
+        '200':
+          description: Auction added to watchlist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Auction added to watchlist."
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /watchlist/{auctionId}:
+    delete:
+      summary: Removes an auction from the user's watchlist.
+      tags:
+        - Watchlist
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Auction removed from watchlist.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /payments/checkout:
+    post:
+      summary: Initiates the payment process for a winning bid.
+      tags:
+        - Payments & Orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                auctionId:
+                  type: integer
+                  description: The ID of the auction won by the user.
+                paymentMethod:
+                  type: string
+                  description: The payment method to use (e.g., "credit_card").
+              required:
+                - auctionId
+                - paymentMethod
+      responses:
+        '200':
+          description: Payment initiated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  paymentId:
+                    type: integer
+                    example: 1001
+                  status:
+                    type: string
+                    example: "initiated"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: The specified auction or winning bid was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                example:
+                  success: false
+                  message: "Auction not found or you are not the winning bidder."
+        '403':
+          description: The user is not the winning bidder for this auction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                example:
+                  success: false
+                  message: "Forbidden. You are not the winning bidder for this auction."
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /payments/{id}:
+    get:
+      summary: Retrieves details for a specific payment.
+      tags:
+        - Payments & Orders
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Payment details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  auctionId:
+                    type: integer
+                  amount:
+                    type: number
+                    format: decimal
+                  status:
+                    type: string
+                  createdAt:
+                    type: string
+                    format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /payments/refund:
+    post:
+      summary: Requests a refund for a payment.
+      tags:
+        - Payments & Orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentId:
+                  type: integer
+                reason:
+                  type: string
+              required:
+                - paymentId
+                - reason
+      responses:
+        '200':
+          description: Refund requested.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Refund request submitted."
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The payment is not eligible for a refund.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+                example:
+                  success: false
+                  message: "Payment is not eligible for a refund."
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /orders:
+    get:
+      summary: Retrieves the current user's order history.
+      tags:
+        - Payments & Orders
+      responses:
+        '200':
+          description: A list of orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    auctionId:
+                      type: integer
+                    amount:
+                      type: number
+                      format: decimal
+                    status:
+                      type: string
+                    createdAt:
+                      type: string
+                      format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orders/{id}:
+    get:
+      summary: Retrieves details for a specific order.
+      tags:
+        - Payments & Orders
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Order details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  auctionId:
+                    type: integer
+                  amount:
+                    type: number
+                    format: decimal
+                  paymentStatus:
+                    type: string
+                  deliveryStatus:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /notifications:
+    get:
+      summary: Retrieves all notifications for the logged-in user.
+      tags:
+        - Notifications
+      responses:
+        '200':
+          description: A list of notifications.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    message:
+                      type: string
+                    read:
+                      type: boolean
+                    createdAt:
+                      type: string
+                      format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications/{id}/read:
+    put:
+      summary: Marks a notification as read.
+      tags:
+        - Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Notification marked as read.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /notifications/{id}/unread:
+    put:
+      summary: Marks a notification as unread.
+      tags:
+        - Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Notification marked as read.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /notifications/{id}:
+    delete:
+      summary: Deletes a notification.
+      tags:
+        - Notifications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Notification deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: false
+        message:
+          type: string
+  responses:
+    Unauthorized:
+      description: Unauthorized. The request lacks valid authentication credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            example:
+              success: false
+              message: "Authentication failed. Please provide a valid token."
+    Forbidden:
+      description: Forbidden. You do not have permission to access this resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            example:
+              success: false
+              message: "You are not authorized to perform this action."
+    NotFound:
+      description: Not Found. The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            example:
+              success: false
+              message: "The requested resource was not found."
+    BadRequest:
+      description: Bad Request. The request was malformed or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            example:
+              success: false
+              message: "Invalid input. Check the request body and parameters."
+    InternalServerError:
+      description: Internal Server Error. An unexpected error occurred on the server.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            example:
+              success: false
+              message: "An unexpected error occurred. Please try again later."
+security:
+  - bearerAuth: []

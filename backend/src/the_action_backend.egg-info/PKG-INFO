@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: the-action-backend
+Version: 0.1.0
+Summary: A backend service for The Auction application
+Requires-Python: >=3.13
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi[all]>=0.118.0
+Requires-Dist: pwdlib[argon2]>=0.2.1
+Requires-Dist: pyjwt>=2.10.1
+Requires-Dist: sqlalchemy>=2.0.43
